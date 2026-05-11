@@ -13,6 +13,13 @@ const ONE_TOKEN = 10n ** BigInt(DECIMALS);
 
 const to = address("9Mp6fczQM7PSRLWGmZ6P2Tk1NZWzuCeMpoNcXrhvC2BY");
 
+function createUmiWithSigner(secretKey: Uint8Array) {
+    const umi = createUmi("https://api.devnet.solana.com", { commitment: "confirmed" }).use(mplTokenMetadata());
+    const keypair = umi.eddsa.createKeypairFromSecretKey(secretKey);
+    umi.use(signerIdentity(createSignerFromKeypair(umi, keypair)));
+    return umi;
+}
+
 async function main() {
 
     // load the dev account secret key once; reused for both kit and umi signers
@@ -38,19 +45,13 @@ async function main() {
     console.log("Mint created successfully with address:", mint.address);
 
     // Step 2: create metadata args for the mint
-
-    // initialize umi and umi compatible signer
-    const umi = createUmi("https://api.devnet.solana.com", { commitment: "confirmed" }).use(mplTokenMetadata());
-    const keypair = umi.eddsa.createKeypairFromSecretKey(secretKey);
-    const umiSigner = createSignerFromKeypair(umi, keypair);
-    umi.use(signerIdentity(umiSigner));
-
+    const umi = createUmiWithSigner(secretKey);
     const mintAddress = publicKey(mint.address.toString());
 
     // create metadata account args
     const accounts: CreateMetadataAccountV3InstructionAccounts = {
         mint: mintAddress,
-        mintAuthority: umiSigner
+        mintAuthority: umi.identity
     }
 
     const data: DataV2Args = {
