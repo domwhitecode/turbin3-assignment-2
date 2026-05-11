@@ -6,7 +6,17 @@ import { irysUploader } from '@metaplex-foundation/umi-uploader-irys';
 import { readFile } from 'fs/promises';
 import { base58 } from '@metaplex-foundation/umi/serializers';
 
-const royaltyRecipient = publicKey("9Mp6fczQM7PSRLWGmZ6P2Tk1NZWzuCeMpoNcXrhvC2BY");
+const NFT = {
+    name: "George the Horse",
+    symbol: "GEORGE",
+    description: "A majestic horse NFT",
+    attributes: [{ trait_type: "Speed", value: "Fast" }],
+};
+const IMAGE_PATH = "./horse.jpg";
+const IMAGE_FILENAME = "horse.jpg";
+const IMAGE_CONTENT_TYPE = "image/jpeg";
+const ROYALTY_RECIPIENT = publicKey("9Mp6fczQM7PSRLWGmZ6P2Tk1NZWzuCeMpoNcXrhvC2BY");
+const ROYALTY_BASIS_POINTS = 500;
 
 function createUmiWithSigner(wallet: number[]) {
     const umi = createUmi('https://api.devnet.solana.com', { commitment: 'confirmed' })
@@ -21,10 +31,10 @@ async function main() {
     const umi = createUmiWithSigner(wallet);
 
     // Step 1: Upload the image to Arweave using the Irys uploader
-    const image = await readFile("./horse.jpg");
+    const image = await readFile(IMAGE_PATH);
 
-    const file = createGenericFile(image, "horse.jpg", {
-        contentType: "image/jpeg",
+    const file = createGenericFile(image, IMAGE_FILENAME, {
+        contentType: IMAGE_CONTENT_TYPE,
     });
 
     const [myUri] = await umi.uploader.upload([file]);
@@ -32,18 +42,15 @@ async function main() {
 
     // Step 2: Create the metadata for the NFT
     const metadata = {
-        name: "George the Horse",
-        symbol: "GEORGE",
-        description: "A majestic horse NFT",
+        name: NFT.name,
+        symbol: NFT.symbol,
+        description: NFT.description,
         image: myUri,
-        attributes: [{
-            trait_type: "Speed",
-            value: "Fast"
-        }],
+        attributes: NFT.attributes,
         properties: {
             files: [{
                 uri: myUri,
-                type: "image/jpeg"
+                type: IMAGE_CONTENT_TYPE
             }]
         }
     }
@@ -64,20 +71,20 @@ async function main() {
     console.log("Your NFT mint address is:", asset.publicKey.toString());
 
     // Additional steps: Add royalties plugin to the nft
-    const plugin_result = await addPlugin(umi, {
+    const pluginResult = await addPlugin(umi, {
         asset: asset.publicKey,
         plugin: {
             type: "Royalties",
-            basisPoints: 500,
+            basisPoints: ROYALTY_BASIS_POINTS,
             creators: [{
-                address: royaltyRecipient,
+                address: ROYALTY_RECIPIENT,
                 percentage: 100
             }],
             ruleSet: ruleSet("None"),
         }
     }).sendAndConfirm(umi);
 
-    console.log("Royalties plugin added successfully with signature:", base58.deserialize(plugin_result.signature)[0]);
+    console.log("Royalties plugin added successfully with signature:", base58.deserialize(pluginResult.signature)[0]);
 }
 
 main().catch((error) => {
