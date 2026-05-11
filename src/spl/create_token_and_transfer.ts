@@ -11,7 +11,14 @@ import bs58 from 'bs58';
 const DECIMALS = 9;
 const ONE_TOKEN = 10n ** BigInt(DECIMALS);
 
-const to = address("9Mp6fczQM7PSRLWGmZ6P2Tk1NZWzuCeMpoNcXrhvC2BY");
+const TOKEN = {
+    name: "Super Programmable Leonard",
+    symbol: "SPL",
+    uri: "https://arweave.net/12345",
+};
+const RECIPIENT = address("9Mp6fczQM7PSRLWGmZ6P2Tk1NZWzuCeMpoNcXrhvC2BY");
+const MINT_AMOUNT = 1000n;
+const TRANSFER_AMOUNT = 100n;
 
 function createUmiWithSigner(secretKey: Uint8Array) {
     const umi = createUmi("https://api.devnet.solana.com", { commitment: "confirmed" }).use(mplTokenMetadata());
@@ -55,9 +62,9 @@ async function main() {
     }
 
     const data: DataV2Args = {
-        name: "Super Programmable Leonard",
-        symbol: "SPL",
-        uri: "https://arweave.net/12345",
+        name: TOKEN.name,
+        symbol: TOKEN.symbol,
+        uri: TOKEN.uri,
         sellerFeeBasisPoints: 0,
         creators: null,
         collection: null,
@@ -75,8 +82,8 @@ async function main() {
         ...accounts,
         ...args
     })
-    const metadata_result = await tx.sendAndConfirm(umi);
-    console.log("Metadata account created successfully with signature:", bs58.encode(Buffer.from(metadata_result.signature)));
+    const metadataResult = await tx.sendAndConfirm(umi);
+    console.log("Metadata account created successfully with signature:", bs58.encode(metadataResult.signature));
 
 
     // Step 4: create an associated token account to mint tokens to
@@ -84,7 +91,7 @@ async function main() {
         mint: mint.address,
         owner: client.identity.address,
         mintAuthority: client.identity,
-        amount: 1000n * ONE_TOKEN,
+        amount: MINT_AMOUNT * ONE_TOKEN,
         decimals: DECIMALS
     }).sendTransaction();
 
@@ -95,8 +102,8 @@ async function main() {
     const transferResult = await client.token.instructions.transferToATA({
         mint: mint.address,
         authority: client.identity,
-        recipient: to,
-        amount: 100n * ONE_TOKEN,
+        recipient: RECIPIENT,
+        amount: TRANSFER_AMOUNT * ONE_TOKEN,
         decimals: DECIMALS
     }).sendTransaction();
     console.log("Tokens transferred successfully with signature:", transferResult.context.signature);
